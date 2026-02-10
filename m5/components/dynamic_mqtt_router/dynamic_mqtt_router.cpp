@@ -1,6 +1,7 @@
 #include "dynamic_mqtt_router.h"
 
 #include "esphome/components/json/json_util.h"
+#include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
 namespace esphome {
