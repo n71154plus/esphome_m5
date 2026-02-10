@@ -33,117 +33,139 @@ on_multi_click:
   - timing: [ON for at most 900ms, OFF for at least 300ms]
     then:
       - lambda: |-
-          // 取得當前配置
           std::string mode = id(button_${key}_mode_select).state;
           std::string target = id(button_${key}_target_text).state;
-          
           ESP_LOGD("button", "按鍵${key} 單擊 - 模式: %s, 目標: %s", mode.c_str(), target.c_str());
-          
-          if (mode == "MQTT") {
-            // MQTT 模式
-            if (id(mqtt_client).is_connected()) {
-              // 取得當前狀態
-              std::string current_state = "";
-              if (std::string("${key}") == "left") current_state = id(state_left).state;
-              else if (std::string("${key}") == "middle") current_state = id(state_middle).state;
-              else if (std::string("${key}") == "right") current_state = id(state_right).state;
-              
-              // 切換狀態
-              if (current_state == "ON") {
-                id(mqtt_client).publish(target + "/set", "{\"state\":\"OFF\"}");
-              } else {
-                id(mqtt_client).publish(target + "/set", "{\"state\":\"ON\"}");
-              }
-            } else {
-              // MQTT 離線，切換繼電器
-              id(${devicetype}_${devicename}_switch_${key}).toggle();
-            }
-          } else {
-            // HA 模式
-            if (id(homeassistant_api).is_connected()) {
-              auto call = id(homeassistant_api).call_service("light.toggle");
-              call.set_service("light.toggle");
-              call.add_variable("entity_id", target);
-              call.perform();
-            } else {
-              // HA 離線，切換繼電器
-              id(${devicetype}_${devicename}_switch_${key}).toggle();
-            }
-          }
+      - if:
+          condition:
+            lambda: 'return id(button_${key}_mode_select).state == "MQTT";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(mqtt_client).is_connected();'
+                then:
+                  - lambda: |-
+                      std::string target = id(button_${key}_target_text).state;
+                      std::string current_state = "";
+                      if (std::string("${key}") == "left") current_state = id(state_left).state;
+                      else if (std::string("${key}") == "middle") current_state = id(state_middle).state;
+                      else if (std::string("${key}") == "right") current_state = id(state_right).state;
+
+                      if (current_state == "ON") {
+                        id(mqtt_client).publish(target + "/set", "{\"state\":\"OFF\"}");
+                      } else {
+                        id(mqtt_client).publish(target + "/set", "{\"state\":\"ON\"}");
+                      }
+                else:
+                  - switch.toggle: ${devicetype}_${devicename}_switch_${key}
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(homeassistant_api).is_connected();'
+                then:
+                  - homeassistant.action:
+                      action: light.toggle
+                      data_template:
+                        entity_id: "{{ target_entity }}"
+                      variables:
+                        target_entity: |-
+                          return id(button_${key}_target_text).state;
+                else:
+                  - switch.toggle: ${devicetype}_${devicename}_switch_${key}
 
   # 2. 雙擊：亮度循環
   - timing: [ON for at most 500ms, OFF for at most 400ms, ON for at most 500ms]
     then:
-      - lambda: |-
-          std::string mode = id(button_${key}_mode_select).state;
-          std::string target = id(button_${key}_target_text).state;
-          
-          float val = id(brightness_${key}).state;
-          int b = (isnan(val)) ? 0 : (int)val;
-          int next_b = (b < 128) ? 129 : (b < 254 ? 255 : 10);
-          
-          if (mode == "MQTT") {
-            if (id(mqtt_client).is_connected()) {
-              id(mqtt_client).publish(target + "/set", "{\"state\":\"ON\",\"brightness\":" + std::to_string(next_b) + "}");
-            } else {
-              id(${devicetype}_${devicename}_switch_${key}).toggle();
-            }
-          } else {
-            if (id(homeassistant_api).is_connected()) {
-              id(brightness_${key}).publish_state(next_b);
-              auto call = id(homeassistant_api).call_service("light.turn_on");
-              call.set_service("light.turn_on");
-              call.add_variable("entity_id", target);
-              call.add_variable("brightness", to_string(next_b));
-              call.perform();
-            } else {
-              id(${devicetype}_${devicename}_switch_${key}).toggle();
-            }
-          }
+      - if:
+          condition:
+            lambda: 'return id(button_${key}_mode_select).state == "MQTT";'
+          then:
+            - if:
+                condition:
+                  lambda: 'return id(mqtt_client).is_connected();'
+                then:
+                  - lambda: |-
+                      std::string target = id(button_${key}_target_text).state;
+                      float val = id(brightness_${key}).state;
+                      int b = (isnan(val)) ? 0 : (int) val;
+                      int next_b = (b < 128) ? 129 : (b < 254 ? 255 : 10);
+                      id(mqtt_client).publish(target + "/set",
+                                              "{\"state\":\"ON\",\"brightness\":" + std::to_string(next_b) + "}");
+                else:
+                  - switch.toggle: ${devicetype}_${devicename}_switch_${key}
+          else:
+            - if:
+                condition:
+                  lambda: 'return id(homeassistant_api).is_connected();'
+                then:
+                  - lambda: |-
+                      float val = id(brightness_${key}).state;
+                      int b = (isnan(val)) ? 0 : (int) val;
+                      int next_b = (b < 128) ? 129 : (b < 254 ? 255 : 10);
+                      id(brightness_${key}).publish_state(next_b);
+                  - homeassistant.action:
+                      action: light.turn_on
+                      data_template:
+                        entity_id: "{{ target_entity }}"
+                        brightness: "{{ target_brightness }}"
+                      variables:
+                        target_entity: |-
+                          return id(button_${key}_target_text).state;
+                        target_brightness: |-
+                          return (int) id(brightness_${key}).state;
+                else:
+                  - switch.toggle: ${devicetype}_${devicename}_switch_${key}
 
   # 3. 長按 1 秒：啟動連續調光
   - timing: [ON for at least 1s]
     then:
       - lambda: |-
-          std::string mode = id(button_${key}_mode_select).state;
-          std::string target = id(button_${key}_target_text).state;
-          
-          bool connected = (mode == "MQTT") ? id(mqtt_client).is_connected() : id(homeassistant_api).is_connected();
-          
-          if (connected) {
-            id(long_press_active_${key}) = true;
-            
-            // 連續調光循環
-            while (id(long_press_active_${key})) {
-              float val = id(brightness_${key}).state;
-              int current_b = (isnan(val)) ? 128 : (int)val;
-              int direction = id(dimming_direction_${key});
-              
-              int new_b = current_b + (direction * 15);
-              
-              if (new_b >= 255) {
-                new_b = 255;
-                id(dimming_direction_${key}) = -1;
-              } else if (new_b <= 10) {
-                new_b = 10;
-                id(dimming_direction_${key}) = 1;
-              }
-              
-              if (mode == "MQTT") {
-                id(mqtt_client).publish(target + "/set", "{\"state\":\"ON\",\"brightness\":" + std::to_string(new_b) + "}");
-                id(brightness_${key}).publish_state(new_b);
-              } else {
-                id(brightness_${key}).publish_state(new_b);
-                auto call = id(homeassistant_api).call_service("light.turn_on");
-                call.set_service("light.turn_on");
-                call.add_variable("entity_id", target);
-                call.add_variable("brightness", to_string(new_b));
-                call.perform();
-              }
-              
-              delay(200);
-            }
-          } else {
-            // 離線時切換繼電器
-            id(${devicetype}_${devicename}_switch_${key}).toggle();
-          }
+          bool mqtt_mode = id(button_${key}_mode_select).state == "MQTT";
+          bool connected = mqtt_mode ? id(mqtt_client).is_connected() : id(homeassistant_api).is_connected();
+          id(long_press_active_${key}) = connected;
+      - if:
+          condition:
+            lambda: 'return id(long_press_active_${key});'
+          then:
+            - while:
+                condition:
+                  lambda: 'return id(long_press_active_${key});'
+                then:
+                  - lambda: |-
+                      float val = id(brightness_${key}).state;
+                      int current_b = (isnan(val)) ? 128 : (int) val;
+                      int direction = id(dimming_direction_${key});
+                      int new_b = current_b + (direction * 15);
+
+                      if (new_b >= 255) {
+                        new_b = 255;
+                        id(dimming_direction_${key}) = -1;
+                      } else if (new_b <= 10) {
+                        new_b = 10;
+                        id(dimming_direction_${key}) = 1;
+                      }
+
+                      id(brightness_${key}).publish_state(new_b);
+                  - if:
+                      condition:
+                        lambda: 'return id(button_${key}_mode_select).state == "MQTT";'
+                      then:
+                        - lambda: |-
+                            std::string target = id(button_${key}_target_text).state;
+                            int new_b = (int) id(brightness_${key}).state;
+                            id(mqtt_client).publish(target + "/set",
+                                                    "{\"state\":\"ON\",\"brightness\":" + std::to_string(new_b) + "}");
+                      else:
+                        - homeassistant.action:
+                            action: light.turn_on
+                            data_template:
+                              entity_id: "{{ target_entity }}"
+                              brightness: "{{ target_brightness }}"
+                            variables:
+                              target_entity: |-
+                                return id(button_${key}_target_text).state;
+                              target_brightness: |-
+                                return (int) id(brightness_${key}).state;
+                  - delay: 200ms
+          else:
+            - switch.toggle: ${devicetype}_${devicename}_switch_${key}
