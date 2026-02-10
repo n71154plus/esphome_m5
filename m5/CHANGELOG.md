@@ -44,15 +44,16 @@
 #### 3. 動態 MQTT 訂閱
 
 MQTT 處理器會：
-- 訂閱所有主題 (`#`)
-- 自動過濾只處理配置的主題
-- 根據模式決定是否處理
+- 動態訂閱目前設定中的 topic（非 wildcard）
+- 目標/模式變更時自動退訂舊 topic、訂閱新 topic
+- 根據模式決定是否啟用訂閱
 
 ### 📁 新增文件
 
 - `m5/library/dynamic_config.yaml` - 動態配置組件定義
 - `m5/library/button_dynamic.yaml` - 動態按鍵處理邏輯
-- `m5/library/mqtt_handler_dynamic.yaml` - 動態 MQTT 處理器
+- `m5/components/dynamic_mqtt_router/*` - 動態 MQTT 路由外部元件
+- `m5/library/mqtt_handler_dynamic.yaml` - 已淘汰（保留相容）
 - `m5/packages/dynamic_buttons.yaml` - 動態配置包
 - `m5/templates/switch-dynamic.yaml` - 動態配置範本
 - `m5/docs/DYNAMIC_CONFIG_GUIDE.md` - 完整使用指南
@@ -174,8 +175,8 @@ entities:
 - 預期壽命 > 10 年
 
 #### MQTT 訂閱
-- 訂閱通配符 `#` 接收所有訊息
-- Lambda 快速過濾不相關訊息
+- 只訂閱當前配置需要的 topic
+- 模式/目標變更時自動同步訂閱清單
 - 性能影響微乎其微
 
 #### 記憶體使用

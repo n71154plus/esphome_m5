@@ -51,8 +51,8 @@ on_multi_click:
                       }
                 else:
                   # HA_SERVICE 模式
-                  - homeassistant.service:
-                      service: light.toggle
+                  - homeassistant.action:
+                      action: light.toggle
                       data:
                         entity_id: ${target}
           else:
@@ -80,11 +80,16 @@ on_multi_click:
                       int b = (isnan(val)) ? 0 : (int)val;
                       int next_b = (b < 128) ? 129 : (b < 254 ? 255 : 10);
                       id(brightness_${key}).publish_state(next_b);
-                  - homeassistant.service:
-                      service: light.turn_on
-                      data:
-                        entity_id: ${target}
-                        brightness: !lambda "return id(brightness_${key}).state;"
+                  - homeassistant.action:
+                      action: light.turn_on
+                      data_template:
+                        entity_id: "{{ target_entity }}"
+                        brightness: "{{ target_brightness }}"
+                      variables:
+                        target_entity: |-
+                          return std::string("${target}");
+                        target_brightness: |-
+                          return (int) id(brightness_${key}).state;
           else:
             - switch.toggle: ${devicetype}_${devicename}_switch_${key}
 
@@ -148,11 +153,16 @@ on_multi_click:
                             }
                             
                             id(brightness_${key}).publish_state(new_b);
-                        - homeassistant.service:
-                            service: light.turn_on
-                            data:
-                              entity_id: ${target}
-                              brightness: !lambda "return id(brightness_${key}).state;"
+                        - homeassistant.action:
+                            action: light.turn_on
+                            data_template:
+                              entity_id: "{{ target_entity }}"
+                              brightness: "{{ target_brightness }}"
+                            variables:
+                              target_entity: |-
+                                return std::string("${target}");
+                              target_brightness: |-
+                                return (int) id(brightness_${key}).state;
                   # 延遲 200ms 再調整下一次（每秒調整 5 次）
                   - delay: 200ms
           else:

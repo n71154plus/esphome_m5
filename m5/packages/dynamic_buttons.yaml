@@ -7,6 +7,13 @@
 # 引入動態配置組件（select 和 text）
 <<: !include /config/m5/library/dynamic_config.yaml
 
+# 本地外部元件：動態 MQTT 精準訂閱路由器
+external_components:
+  - source:
+      type: local
+      path: /config/m5/components
+    components: [dynamic_mqtt_router]
+
 # 全局變量（用於長按調光）
 globals:
   - id: long_press_active_left
@@ -44,8 +51,6 @@ switch:
 mqtt:
   id: mqtt_client
   broker: ${mqtt_broker}
-  on_message:
-    - !include /config/m5/library/mqtt_handler_dynamic.yaml
 
 # 感測器（亮度儲存）
 sensor:
@@ -61,6 +66,28 @@ text_sensor:
     id: state_middle
   - platform: template
     id: state_right
+
+# 動態 MQTT 路由器（依據動態配置自動訂閱/退訂）
+dynamic_mqtt_router:
+  id: dynamic_mqtt_router_component
+  mqtt_id: mqtt_client
+  qos: 0
+  channels:
+    - name: left
+      mode: button_left_mode_select
+      target: button_left_target_text
+      brightness: brightness_left
+      state: state_left
+    - name: middle
+      mode: button_middle_mode_select
+      target: button_middle_target_text
+      brightness: brightness_middle
+      state: state_middle
+    - name: right
+      mode: button_right_mode_select
+      target: button_right_target_text
+      brightness: brightness_right
+      state: state_right
 
 # 動態按鍵配置
 binary_sensor:
