@@ -1,0 +1,99 @@
+# /config/m5/helpers/dashboard_card.yaml
+# Home Assistant Dashboard 配置卡片
+# 複製此內容到你的 Dashboard YAML 編輯器中
+
+type: vertical-stack
+title: M5 開關配置
+cards:
+  # ==================== 設備資訊 ====================
+  - type: markdown
+    content: |
+      ## 設備配置說明
+      
+      配置完成後，需要：
+      1. 重新編譯 ESPHome 配置
+      2. 上傳到設備
+      
+      **模式說明**：
+      - **MQTT**: 控制 Zigbee 設備（需填寫 MQTT topic）
+      - **HA_SERVICE**: 控制 Home Assistant 燈光（需填寫 entity_id）
+
+  # ==================== 左鍵配置 ====================
+  - type: entities
+    title: 左鍵配置
+    entities:
+      - entity: input_select.button_left_mode
+        name: 控制模式
+      - entity: input_text.button_left_target
+        name: 目標地址
+      - entity: input_select.button_left_connection
+        name: 連線檢查
+    state_color: true
+
+  # ==================== 中鍵配置 ====================
+  - type: entities
+    title: 中鍵配置
+    entities:
+      - entity: input_select.button_middle_mode
+        name: 控制模式
+      - entity: input_text.button_middle_target
+        name: 目標地址
+      - entity: input_select.button_middle_connection
+        name: 連線檢查
+    state_color: true
+
+  # ==================== 右鍵配置 ====================
+  - type: entities
+    title: 右鍵配置
+    entities:
+      - entity: input_select.button_right_mode
+        name: 控制模式
+      - entity: input_text.button_right_target
+        name: 目標地址
+      - entity: input_select.button_right_connection
+        name: 連線檢查
+    state_color: true
+
+  # ==================== 快速範本 ====================
+  - type: markdown
+    content: |
+      ## 快速範本
+      
+      ### MQTT 模式範例
+      - 模式: `MQTT`
+      - 目標: `zigbee2mqtt/bedroom_light`
+      - 連線: `mqtt.connected`
+      
+      ### HA 模式範例
+      - 模式: `HA_SERVICE`
+      - 目標: `light.bedroom_ceiling`
+      - 連線: `api.connected`
+
+  # ==================== 操作按鈕 ====================
+  - type: button
+    name: 生成配置代碼
+    icon: mdi:code-braces
+    tap_action:
+      action: call-service
+      service: notify.persistent_notification
+      service_data:
+        title: M5 開關配置代碼
+        message: |
+          複製以下內容到你的 ESPHome 配置中的 substitutions 區塊：
+          
+          ```yaml
+          # 左鍵配置
+          button_left_mode: "{{ states('input_select.button_left_mode') }}"
+          button_left_target: "{{ states('input_text.button_left_target') }}"
+          button_left_connection: "{{ states('input_select.button_left_connection') }}"
+          
+          # 中鍵配置
+          button_middle_mode: "{{ states('input_select.button_middle_mode') }}"
+          button_middle_target: "{{ states('input_text.button_middle_target') }}"
+          button_middle_connection: "{{ states('input_select.button_middle_connection') }}"
+          
+          # 右鍵配置
+          button_right_mode: "{{ states('input_select.button_right_mode') }}"
+          button_right_target: "{{ states('input_text.button_right_target') }}"
+          button_right_connection: "{{ states('input_select.button_right_connection') }}"
+          ```

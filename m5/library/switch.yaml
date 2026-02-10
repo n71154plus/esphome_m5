@@ -1,0 +1,6 @@
+  - platform: gpio
+    id: ${devicetype}_${devicename}_switch_${key}
+    name: "${friendly_devicename}${key}"
+    restore_mode: ${restore_mode}
+    pin: ${gpioid}
+    disabled_by_default: true

@@ -1,0 +1,27 @@
+esphome:
+  name: ${devicetype}-${devicename}
+  build_path: .esphome/build/${devicetype}-${devicename}
+  platformio_options: {}
+  includes: []
+  libraries: []
+  name_add_mac_suffix: false
+sensor:
+  - platform: wifi_signal
+    id: ${devicetype}_${devicename}_wifi_signal
+    name: "${friendly_devicename} WiFi訊號強度"
+    update_interval: 5min
+ota:
+  - platform: esphome
+api:
+  id: homeassistant_api
+  homeassistant_services: true
+  homeassistant_states: true
+
+logger:
+  level: INFO
+button:
+  - platform: restart
+    id: ${devicetype}_${devicename}_restart
+    name: "${friendly_devicename}重開機"
+preferences:
+  flash_write_interval: 15min

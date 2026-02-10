@@ -1,0 +1,27 @@
+# /config/m5/library/mqtt_handler_conditional.yaml
+# 條件式 MQTT 處理器 - 只在需要時啟用
+
+# 這個文件需要手動在主配置中根據實際使用的模式來 include
+# 範例在下方的主配置文件中
+
+topic: ${topic}
+then:
+  lambda: |-
+    auto json = json::parse_json(x);
+    if (json.isNull()) return;
+
+    // 處理亮度
+    auto brightness_val = json["brightness"];
+    if (!brightness_val.isNull()) {
+      int b = brightness_val.as<int>();
+      ${targets} 
+    }
+
+    // 處理開關狀態
+    auto state_val = json["state"];
+    if (!state_val.isNull()) {
+      std::string s = state_val.as<std::string>();
+      if (std::string("${key}") == "left") id(state_left).publish_state(s);
+      else if (std::string("${key}") == "middle") id(state_middle).publish_state(s);
+      else if (std::string("${key}") == "right") id(state_right).publish_state(s);
+    }

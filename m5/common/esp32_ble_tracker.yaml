@@ -1,0 +1,12 @@
+esp32_ble_tracker:
+  id: ble_tracker
+  scan_parameters:
+    duration: 2min
+    interval: 10s
+    window: 200ms
+    active: false
+    continuous: true
+    
+bluetooth_proxy:
+  active: true
+  cache_services: true

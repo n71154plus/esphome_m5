@@ -1,0 +1,24 @@
+# /config/m5/library/mqtt_handler.yaml
+topic: ${topic}
+then:
+  lambda: |-
+    auto json = json::parse_json(x);
+    // 在 ESP-IDF 環境下，parse_json 直接回傳 JsonDocument
+    // 檢查 doc 是否為空或無效
+    if (json.isNull()) return;
+
+    // 1. 處理亮度 (使用更穩定的 JsonVariant 檢查方式)
+    auto brightness_val = json["brightness"];
+    if (!brightness_val.isNull()) {
+      int b = brightness_val.as<int>();
+      ${targets} 
+    }
+
+    // 2. 處理開關狀態
+    auto state_val = json["state"];
+    if (!state_val.isNull()) {
+      std::string s = state_val.as<std::string>();
+      if (std::string("${key}") == "left") id(state_left).publish_state(s);
+      else if (std::string("${key}") == "middle") id(state_middle).publish_state(s);
+      else if (std::string("${key}") == "right") id(state_right).publish_state(s);
+    }

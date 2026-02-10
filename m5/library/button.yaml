@@ -1,0 +1,160 @@
+# /config/m5/library/button.yaml
+platform: gpio
+id: ${devicetype}_${devicename}_button_${key}
+name: "${friendly_devicename}按鍵${key}"
+pin:
+  number: ${gpioid}
+  mode: INPUT_PULLUP
+  inverted: true
+  ignore_strapping_warning: ${ignore_warning}
+filters:
+  - delayed_on: 10ms
+
+# 長按時的狀態追蹤
+on_press:
+  then:
+    - globals.set:
+        id: long_press_active_${key}
+        value: 'false'
+    - globals.set:
+        id: dimming_direction_${key}
+        value: '1'  # 1 = 調亮, -1 = 調暗
+
+on_release:
+  then:
+    - globals.set:
+        id: long_press_active_${key}
+        value: 'false'
+
+on_multi_click:
+  # 1. 單擊：開關切換
+  - timing: [ON for at most 900ms, OFF for at least 300ms]
+    then:
+      - if:
+          condition: ${connection_check}
+          then:
+            - if:
+                condition:
+                  lambda: 'return std::string("${click_mode}") == "MQTT";'
+                then:
+                  - lambda: |-
+                      std::string current_state = "";
+                      if (std::string("${key}") == "left") current_state = id(state_left).state;
+                      else if (std::string("${key}") == "middle") current_state = id(state_middle).state;
+                      else if (std::string("${key}") == "right") current_state = id(state_right).state;
+
+                      std::string t = "${target}";
+                      if (current_state == "ON") {
+                        id(mqtt_client).publish(t + "/set", "{\"state\":\"OFF\"}");
+                      } else {
+                        id(mqtt_client).publish(t + "/set", "{\"state\":\"ON\"}");
+                      }
+                else:
+                  # HA_SERVICE 模式
+                  - homeassistant.service:
+                      service: light.toggle
+                      data:
+                        entity_id: ${target}
+          else:
+            - switch.toggle: ${devicetype}_${devicename}_switch_${key}
+
+  # 2. 雙擊：亮度循環（暗 → 中 → 亮）
+  - timing: [ON for at most 500ms, OFF for at most 400ms, ON for at most 500ms]
+    then:
+      - if:
+          condition: ${connection_check}
+          then:
+            - if:
+                condition:
+                  lambda: 'return std::string("${click_mode}") == "MQTT";'
+                then:
+                  - lambda: |-
+                      float val = id(brightness_${key}).state;
+                      int b = (isnan(val)) ? 0 : (int)val;
+                      int next_b = (b < 128) ? 129 : (b < 254 ? 255 : 10);
+                      std::string t = "${target}";
+                      id(mqtt_client).publish(t + "/set", "{\"state\":\"ON\",\"brightness\":" + std::to_string(next_b) + "}");
+                else:
+                  - lambda: |-
+                      float val = id(brightness_${key}).state;
+                      int b = (isnan(val)) ? 0 : (int)val;
+                      int next_b = (b < 128) ? 129 : (b < 254 ? 255 : 10);
+                      id(brightness_${key}).publish_state(next_b);
+                  - homeassistant.service:
+                      service: light.turn_on
+                      data:
+                        entity_id: ${target}
+                        brightness: !lambda "return id(brightness_${key}).state;"
+          else:
+            - switch.toggle: ${devicetype}_${devicename}_switch_${key}
+
+  # 3. 長按 1 秒：啟動連續調光模式
+  - timing: [ON for at least 1s]
+    then:
+      - if:
+          condition: ${connection_check}
+          then:
+            - globals.set:
+                id: long_press_active_${key}
+                value: 'true'
+            # 開始連續調光
+            - while:
+                condition:
+                  lambda: 'return id(long_press_active_${key});'
+                then:
+                  - if:
+                      condition:
+                        lambda: 'return std::string("${click_mode}") == "MQTT";'
+                      then:
+                        - lambda: |-
+                            // MQTT 模式連續調光
+                            float val = id(brightness_${key}).state;
+                            int current_b = (isnan(val)) ? 128 : (int)val;
+                            int direction = id(dimming_direction_${key});
+                            
+                            // 計算新亮度（每次增減 15）
+                            int new_b = current_b + (direction * 15);
+                            
+                            // 邊界檢查並反轉方向
+                            if (new_b >= 255) {
+                              new_b = 255;
+                              id(dimming_direction_${key}) = -1;  // 開始調暗
+                            } else if (new_b <= 10) {
+                              new_b = 10;
+                              id(dimming_direction_${key}) = 1;   // 開始調亮
+                            }
+                            
+                            // 發送 MQTT 命令
+                            std::string t = "${target}";
+                            id(mqtt_client).publish(t + "/set", "{\"state\":\"ON\",\"brightness\":" + std::to_string(new_b) + "}");
+                            id(brightness_${key}).publish_state(new_b);
+                      else:
+                        - lambda: |-
+                            // HA 模式連續調光
+                            float val = id(brightness_${key}).state;
+                            int current_b = (isnan(val)) ? 128 : (int)val;
+                            int direction = id(dimming_direction_${key});
+                            
+                            // 計算新亮度
+                            int new_b = current_b + (direction * 15);
+                            
+                            // 邊界檢查並反轉方向
+                            if (new_b >= 255) {
+                              new_b = 255;
+                              id(dimming_direction_${key}) = -1;
+                            } else if (new_b <= 10) {
+                              new_b = 10;
+                              id(dimming_direction_${key}) = 1;
+                            }
+                            
+                            id(brightness_${key}).publish_state(new_b);
+                        - homeassistant.service:
+                            service: light.turn_on
+                            data:
+                              entity_id: ${target}
+                              brightness: !lambda "return id(brightness_${key}).state;"
+                  # 延遲 200ms 再調整下一次（每秒調整 5 次）
+                  - delay: 200ms
+          else:
+            # 離線時切換繼電器
+            - switch.toggle: ${devicetype}_${devicename}_switch_${key}

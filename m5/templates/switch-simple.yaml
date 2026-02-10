@@ -1,0 +1,130 @@
+# /config/switch-example-simple.yaml
+# 超簡化配置範本 - 只需修改標記的區塊！
+
+# ==================== 📝 第一步：修改設備資訊 ====================
+substitutions:
+  devicename: "example"              # 英文名稱，例如: bedroom, kitchen
+  friendly_devicename: "範例開關"     # 中文名稱，會顯示在 HA 中
+  
+  # GPIO 腳位（通常不需要改，除非硬體不同）
+  relay_left_gpio: "23"
+  relay_middle_gpio: "19"
+  relay_right_gpio: "22"
+  relay_restore_mode: "ALWAYS_ON"
+  
+  button_left_gpio: "4"
+  button_left_ignore_warning: "false"
+  
+  button_middle_gpio: "0"
+  button_middle_ignore_warning: "true"
+  
+  button_right_gpio: "15"
+  button_right_ignore_warning: "true"
+
+# ==================== 📝 第二步：配置每個按鍵 ====================
+  
+  # 🔴 左鍵配置
+  # 選擇模式: "MQTT" 或 "HA_SERVICE"
+  button_left_mode: "MQTT"
+  
+  # 填寫目標:
+  # - MQTT 模式: zigbee2mqtt/device_name
+  # - HA 模式: light.entity_name
+  button_left_target: "zigbee2mqtt/bedroom_main"
+  
+  # 連線檢查: 
+  # - MQTT 模式: mqtt.connected
+  # - HA 模式: api.connected
+  button_left_connection: "mqtt.connected"
+  
+  
+  # 🟡 中鍵配置
+  button_middle_mode: "MQTT"
+  button_middle_target: "zigbee2mqtt/bedroom_desk"
+  button_middle_connection: "mqtt.connected"
+  
+  
+  # 🟢 右鍵配置
+  button_right_mode: "HA_SERVICE"
+  button_right_target: "light.bedroom_ceiling"
+  button_right_connection: "api.connected"
+
+# ==================== 📦 引入配置包（不要動）====================
+packages:
+  smart: !include m5/packages/smart_buttons.yaml
+
+# ==================== 🔧 第三步：根據模式添加處理器 ====================
+
+# MQTT 處理器 - 只為 MQTT 模式的按鍵添加
+mqtt:
+  on_message:
+    # 左鍵是 MQTT 模式 → 保留這段
+    - !include
+        file: m5/library/mqtt_handler_conditional.yaml
+        vars:
+          key: left
+          topic: ${button_left_target}
+          targets: "id(brightness_left).publish_state(b);"
+    
+    # 中鍵是 MQTT 模式 → 保留這段
+    - !include
+        file: m5/library/mqtt_handler_conditional.yaml
+        vars:
+          key: middle
+          topic: ${button_middle_target}
+          targets: "id(brightness_middle).publish_state(b);"
+    
+    # 右鍵是 HA 模式 → 註解這段（加 # 號）
+    # - !include
+    #     file: m5/library/mqtt_handler_conditional.yaml
+    #     vars:
+    #       key: right
+    #       topic: ${button_right_target}
+    #       targets: "id(brightness_right).publish_state(b);"
+
+# HA 同步 - 只為 HA 模式的按鍵添加
+sensor:
+  # 左鍵是 MQTT 模式 → 註解這段（加 # 號）
+  # - !include
+  #     file: m5/library/ha_sync.yaml
+  #     vars:
+  #       key: left
+  #       ha_entity: ${button_left_target}
+  
+  # 中鍵是 MQTT 模式 → 註解這段（加 # 號）
+  # - !include
+  #     file: m5/library/ha_sync.yaml
+  #     vars:
+  #       key: middle
+  #       ha_entity: ${button_middle_target}
+  
+  # 右鍵是 HA 模式 → 保留這段
+  - !include
+      file: m5/library/ha_sync.yaml
+      vars:
+        key: right
+        ha_entity: ${button_right_target}
+
+# ==================== ✅ 配置檢查清單 ====================
+# 
+# 左鍵:
+#   [✓] button_left_mode = "MQTT"
+#   [✓] button_left_target = "zigbee2mqtt/bedroom_main"
+#   [✓] button_left_connection = "mqtt.connected"
+#   [✓] MQTT handler 已啟用
+#   [✓] HA sync 已註解
+#
+# 中鍵:
+#   [✓] button_middle_mode = "MQTT"
+#   [✓] button_middle_target = "zigbee2mqtt/bedroom_desk"
+#   [✓] button_middle_connection = "mqtt.connected"
+#   [✓] MQTT handler 已啟用
+#   [✓] HA sync 已註解
+#
+# 右鍵:
+#   [✓] button_right_mode = "HA_SERVICE"
+#   [✓] button_right_target = "light.bedroom_ceiling"
+#   [✓] button_right_connection = "api.connected"
+#   [✓] MQTT handler 已註解
+#   [✓] HA sync 已啟用
+#

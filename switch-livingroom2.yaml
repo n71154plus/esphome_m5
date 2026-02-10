@@ -1,0 +1,50 @@
+# /config/switch-dynamic-example.yaml
+# 動態配置範本 - 編譯一次，之後在 HA 中配置
+
+# ==================== 📝 設備基本資訊 ====================
+substitutions:
+  devicename: "livingroom2"
+  friendly_devicename: "客廳開關2"
+  
+  # GPIO 腳位（通常不需要改）
+  relay_left_gpio: "23"
+  relay_middle_gpio: "19"
+  relay_right_gpio: "22"
+  relay_restore_mode: "ALWAYS_ON"
+  
+  button_left_gpio: "4"
+  button_left_ignore_warning: "false"
+  
+  button_middle_gpio: "0"
+  button_middle_ignore_warning: "true"
+  
+  button_right_gpio: "15"
+  button_right_ignore_warning: "true"
+
+# ==================== 📦 引入動態配置包 ====================
+packages:
+  dynamic: !include m5/packages/dynamic_buttons.yaml
+
+# ==================== ✨ 就這樣！====================
+# 
+# 編譯後，在 Home Assistant 中你會看到：
+# 
+# 📱 Select（下拉選單）:
+#   - 範例開關 左鍵模式    [MQTT ▼] 或 [HA_SERVICE ▼]
+#   - 範例開關 中鍵模式    [MQTT ▼] 或 [HA_SERVICE ▼]
+#   - 範例開關 右鍵模式    [MQTT ▼] 或 [HA_SERVICE ▼]
+# 
+# 📝 Text（輸入框）:
+#   - 範例開關 左鍵目標    zigbee2mqtt/xxx 或 light.xxx
+#   - 範例開關 中鍵目標    zigbee2mqtt/xxx 或 light.xxx
+#   - 範例開關 右鍵目標    zigbee2mqtt/xxx 或 light.xxx
+# 
+# 🎯 使用方式：
+# 1. 在 HA 中選擇模式（MQTT 或 HA_SERVICE）
+# 2. 輸入目標地址（topic 或 entity_id）
+# 3. 立即生效！無需重新編譯！
+# 
+# 💡 提示：
+# - MQTT 模式：輸入 zigbee2mqtt/device_name
+# - HA 模式：輸入 light.entity_name
+# - 配置會自動保存，重啟後恢復

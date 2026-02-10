@@ -1,0 +1,145 @@
+# /config/packages/mixed_buttons.yaml
+# 支持 MQTT 和 HA 混合模式的按鍵配置包
+
+# 引入基礎配置
+<<: !include /config/common/base.yaml
+
+# 全局變量（用於長按調光）
+globals:
+  # 左鍵
+  - id: long_press_active_left
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: dimming_direction_left
+    type: int
+    restore_value: no
+    initial_value: '1'
+  
+  # 中鍵
+  - id: long_press_active_middle
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: dimming_direction_middle
+    type: int
+    restore_value: no
+    initial_value: '1'
+  
+  # 右鍵
+  - id: long_press_active_right
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: dimming_direction_right
+    type: int
+    restore_value: no
+    initial_value: '1'
+
+# 繼電器開關（3個）
+switch:
+  - <<: !include { file: /config/m5/library/switch.yaml, vars: { gpioid: "${relay_left_gpio}", key: left, restore_mode: "${relay_restore_mode}" } }
+  - <<: !include { file: /config/m5/library/switch.yaml, vars: { gpioid: "${relay_middle_gpio}", key: middle, restore_mode: "${relay_restore_mode}" } }
+  - <<: !include { file: /config/m5/library/switch.yaml, vars: { gpioid: "${relay_right_gpio}", key: right, restore_mode: "${relay_restore_mode}" } }
+
+# MQTT 訊息處理器
+# 注意：若某個按鍵使用 HA 模式，請手動註解掉對應的 handler
+mqtt:
+  id: mqtt_client
+  broker: 192.168.0.2
+  on_message:
+    # 左鍵
+    - !include 
+        file: /config/m5/library/mqtt_handler.yaml
+        vars:
+          key: left
+          topic: ${topic_left}
+          targets: "id(brightness_left).publish_state(b);"
+    
+    # 中鍵
+    - !include 
+        file: /config/m5/library/mqtt_handler.yaml
+        vars: 
+          key: middle
+          topic: ${topic_middle}
+          targets: "id(brightness_middle).publish_state(b);"
+    
+    # 右鍵（若使用 HA 模式，請註解此段）
+    # - !include 
+    #     file: /config/m5/library/mqtt_handler.yaml
+    #     vars:
+    #       key: right
+    #       topic: ${topic_right}
+    #       targets: "id(brightness_right).publish_state(b);"
+
+# 感測器（亮度儲存）
+sensor:
+  - !include { file: /config/m5/library/sensor.yaml, vars: { key: left } }
+  - !include { file: /config/m5/library/sensor.yaml, vars: { key: middle } }
+  - !include { file: /config/m5/library/sensor.yaml, vars: { key: right } }
+  
+  # HA 同步感測器（若使用 HA 模式的按鍵，需取消對應註解）
+  # 左鍵 HA 同步
+  # - !include 
+  #     file: /config/m5/library/ha_sync.yaml 
+  #     vars: 
+  #       key: left
+  #       ha_entity: ${ha_entity_left}
+  
+  # 中鍵 HA 同步
+  # - !include 
+  #     file: /config/m5/library/ha_sync.yaml 
+  #     vars: 
+  #       key: middle
+  #       ha_entity: ${ha_entity_middle}
+  
+  # 右鍵 HA 同步（範例：已啟用）
+  - !include 
+      file: /config/m5/library/ha_sync.yaml 
+      vars: 
+        key: right
+        ha_entity: ${ha_entity_right}
+
+# 文字感測器（狀態儲存）
+text_sensor:
+  - platform: template
+    id: state_left
+  - platform: template
+    id: state_middle
+  - platform: template
+    id: state_right
+
+# 按鍵配置
+binary_sensor:
+  # 左鍵
+  - <<: !include 
+      file: /config/m5/library/button.yaml
+      vars: 
+        key: left
+        gpioid: "${button_left_gpio}"
+        ignore_warning: "${button_left_ignore_warning}"
+        connection_check: "${button_left_connection}"
+        click_mode: ${button_left_mode}
+        target: ${button_left_target}
+
+  # 中鍵
+  - <<: !include 
+      file: /config/m5/library/button.yaml
+      vars: 
+        key: middle
+        gpioid: "${button_middle_gpio}"
+        ignore_warning: "${button_middle_ignore_warning}"
+        connection_check: "${button_middle_connection}"
+        click_mode: ${button_middle_mode}
+        target: ${button_middle_target}
+
+  # 右鍵
+  - <<: !include 
+      file: /config/m5/library/button.yaml
+      vars: 
+        key: right
+        gpioid: "${button_right_gpio}"
+        ignore_warning: "${button_right_ignore_warning}"
+        connection_check: "${button_right_connection}"
+        click_mode: ${button_right_mode}
+        target: ${button_right_target}

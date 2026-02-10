@@ -1,0 +1,21 @@
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    version: recommended
+    advanced:
+      minimum_chip_revision: '3.0'
+captive_portal:
+light:
+  - platform: status_led
+    name: "${friendly_devicename} LED"
+    id: led_status
+    pin:
+      number: GPIO05
+      ignore_strapping_warning: true
+      inverted: True
+    internal: True
+    restore_mode: ALWAYS_OFF
+
+<<: !include /config/m5/common/esp32_ble_tracker.yaml
+<<: !include /config/m5/common/common.yaml

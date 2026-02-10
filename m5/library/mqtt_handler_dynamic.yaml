@@ -1,0 +1,43 @@
+# /config/m5/library/mqtt_handler_dynamic.yaml
+topic: "zigbee2mqtt/#"
+qos: 0
+then:
+  lambda: |-
+    const std::string &mqtt_topic = topic;
+    const std::string &payload   = x;
+
+    auto parse_and_publish =
+      [&](const std::string& p,
+          sensor::Sensor* br,
+          text_sensor::TextSensor* st) {
+
+        ArduinoJson::JsonDocument doc;
+        if (deserializeJson(doc, p) == ArduinoJson::DeserializationError::Ok) {
+          if (doc["brightness"].is<int>())
+            br->publish_state(doc["brightness"].as<int>());
+          if (doc["state"].is<const char*>())
+            st->publish_state(doc["state"].as<const char*>());
+        }
+      };
+
+    if (id(button_left_mode_select).current_option() == "MQTT") {
+      if (mqtt_topic == id(button_left_target_text).state) {
+        parse_and_publish(payload, id(brightness_left), id(state_left));
+        return;
+      }
+    }
+
+    if (id(button_middle_mode_select).current_option() == "MQTT") {
+      if (mqtt_topic == id(button_middle_target_text).state) {
+        parse_and_publish(payload, id(brightness_middle), id(state_middle));
+        return;
+      }
+    }
+
+    if (id(button_right_mode_select).current_option() == "MQTT") {
+      if (mqtt_topic == id(button_right_target_text).state) {
+        parse_and_publish(payload, id(brightness_right), id(state_right));
+        return;
+      }
+    }
+

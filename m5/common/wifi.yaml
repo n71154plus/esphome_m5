@@ -1,0 +1,16 @@
+# /config/common/wifi.yaml
+# WiFi 通用配置模組
+
+wifi:
+  ap:
+    ssid: "${devicetype}${devicename}Fallback"
+    password: "${wifi_fallback_password}"
+    ap_timeout: 1min
+  domain: .local
+  reboot_timeout: 15min
+  power_save_mode: Light
+  fast_connect: false
+  networks:
+  - ssid: !secret 'wifi_ssid'
+    password: !secret 'wifi_password'
+  use_address: ${devicetype}-${devicename}.local

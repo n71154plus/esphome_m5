@@ -1,0 +1,26 @@
+# /config/m5/helpers/button_target_helper.yaml
+# Home Assistant 文字輸入助手 - 用於輸入目標地址
+
+# 使用方式: 在 configuration.yaml 加入
+# input_text: !include m5/helpers/button_target_helper.yaml
+
+# ==================== 左鍵目標 ====================
+button_left_target:
+  name: 左鍵目標
+  initial: "zigbee2mqtt/example"
+  icon: mdi:target
+  max: 100
+
+# ==================== 中鍵目標 ====================
+button_middle_target:
+  name: 中鍵目標
+  initial: "zigbee2mqtt/example"
+  icon: mdi:target
+  max: 100
+
+# ==================== 右鍵目標 ====================
+button_right_target:
+  name: 右鍵目標
+  initial: "light.example"
+  icon: mdi:target
+  max: 100

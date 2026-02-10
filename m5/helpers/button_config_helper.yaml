@@ -1,0 +1,57 @@
+# /config/m5/helpers/button_config_helper.yaml
+# Home Assistant 配置助手 - 用於在 Dashboard 中配置按鍵
+
+# 這個文件需要添加到 Home Assistant 的 configuration.yaml 中
+# 使用方式: 在 configuration.yaml 加入
+# input_select: !include m5/helpers/button_config_helper.yaml
+
+# ==================== 左鍵配置 ====================
+button_left_mode:
+  name: 左鍵模式
+  options:
+    - MQTT
+    - HA_SERVICE
+  initial: MQTT
+  icon: mdi:gesture-tap-button
+
+button_left_connection:
+  name: 左鍵連線檢查
+  options:
+    - mqtt.connected
+    - api.connected
+  initial: mqtt.connected
+  icon: mdi:connection
+
+# ==================== 中鍵配置 ====================
+button_middle_mode:
+  name: 中鍵模式
+  options:
+    - MQTT
+    - HA_SERVICE
+  initial: MQTT
+  icon: mdi:gesture-tap-button
+
+button_middle_connection:
+  name: 中鍵連線檢查
+  options:
+    - mqtt.connected
+    - api.connected
+  initial: mqtt.connected
+  icon: mdi:connection
+
+# ==================== 右鍵配置 ====================
+button_right_mode:
+  name: 右鍵模式
+  options:
+    - MQTT
+    - HA_SERVICE
+  initial: MQTT
+  icon: mdi:gesture-tap-button
+
+button_right_connection:
+  name: 右鍵連線檢查
+  options:
+    - mqtt.connected
+    - api.connected
+  initial: mqtt.connected
+  icon: mdi:connection

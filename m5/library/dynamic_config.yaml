@@ -1,0 +1,107 @@
+# /config/m5/library/dynamic_config.yaml
+# 動態配置模組 - 在 HA 中可修改的配置
+
+# ==================== 左鍵配置 ====================
+select:
+  # 左鍵模式選擇器
+  - platform: template
+    name: "${friendly_devicename}_left_mode_select"
+    id: button_left_mode_select
+    optimistic: true
+    options:
+      - "MQTT"
+      - "HA_SERVICE"
+    initial_option: "MQTT"
+    restore_value: true
+    icon: "mdi:gesture-tap-button"
+    on_value:
+      then:
+        - logger.log:
+            format: "左鍵模式已變更為: %s"
+            args: ['x.c_str()']
+
+  # 中鍵模式選擇器
+  - platform: template
+    name: "${friendly_devicename}_middle_mode_select"
+    id: button_middle_mode_select
+    optimistic: true
+    options:
+      - "MQTT"
+      - "HA_SERVICE"
+    initial_option: "MQTT"
+    restore_value: true
+    icon: "mdi:gesture-tap-button"
+    on_value:
+      then:
+        - logger.log:
+            format: "中鍵模式已變更為: %s"
+            args: ['x.c_str()']
+
+  # 右鍵模式選擇器
+  - platform: template
+    name: "${friendly_devicename}_right_mode_select"
+    id: button_right_mode_select
+    optimistic: true
+    options:
+      - "MQTT"
+      - "HA_SERVICE"
+    initial_option: "MQTT"
+    restore_value: true
+    icon: "mdi:gesture-tap-button"
+    on_value:
+      then:
+        - logger.log:
+            format: "右鍵模式已變更為: %s"
+            args: ['x.c_str()']
+
+text:
+  # 左鍵目標
+  - platform: template
+    name: "${friendly_devicename}_left_target"
+    id: button_left_target_text
+    optimistic: true
+    min_length: 1
+    max_length: 100
+    initial_value: "zigbee2mqtt/example"
+    restore_value: true
+    mode: text
+    icon: "mdi:target"
+    on_value:
+      then:
+        - logger.log:
+            format: "左鍵目標已變更為: %s"
+            args: ['x.c_str()']
+
+  # 中鍵目標
+  - platform: template
+    name: "${friendly_devicename}_middle_target"
+    id: button_middle_target_text
+    optimistic: true
+    min_length: 1
+    max_length: 100
+    initial_value: "zigbee2mqtt/example"
+    restore_value: true
+    mode: text
+    icon: "mdi:target"
+    on_value:
+      then:
+        - logger.log:
+            format: "中鍵目標已變更為: %s"
+            args: ['x.c_str()']
+
+  # 右鍵目標
+  - platform: template
+    name: "${friendly_devicename}_right_target"
+    id: button_right_target_text
+    optimistic: true
+    min_length: 1
+    max_length: 100
+    initial_value: "light.example"
+    restore_value: true
+    mode: text
+    icon: "mdi:target"
+    on_value:
+      then:
+        - logger.log:
+            format: "右鍵目標已變更為: %s"
+            args: ['x.c_str()']

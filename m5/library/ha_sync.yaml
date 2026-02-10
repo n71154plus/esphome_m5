@@ -1,0 +1,8 @@
+# /config/m5/library/ha_sync.yaml
+platform: homeassistant
+id: ha_sync_sensor_${key}  # 新增這一行，確保每個同步器都有唯一的 ID
+entity_id: ${ha_entity}
+attribute: brightness
+on_value:
+  then:
+    - lambda: "id(brightness_${key}).publish_state(x);"

@@ -1,0 +1,19 @@
+# /config/common/base.yaml
+# 所有設備的基礎配置
+
+substitutions:
+  devicetype: "switch"
+  wifi_fallback_password: "0916890094"
+  mqtt_broker: "192.168.0.2"
+
+# 引入通用配置
+<<: !include /config/m5/common/common.yaml
+
+# 引入 WiFi 配置
+<<: !include /config/m5/common/wifi.yaml
+
+# 引入 M5 硬體配置
+<<: !include /config/m5/library/common.yaml
+
+# MQTT 基礎配置
+

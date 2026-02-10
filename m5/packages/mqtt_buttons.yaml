@@ -1,0 +1,117 @@
+# /config/packages/mqtt_buttons.yaml
+# 三個 MQTT 模式按鍵的完整配置包
+
+# 引入基礎配置
+<<: !include /config/m5/common/base.yaml
+
+# 全局變量（用於長按調光）
+globals:
+  # 左鍵
+  - id: long_press_active_left
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: dimming_direction_left
+    type: int
+    restore_value: no
+    initial_value: '1'
+  
+  # 中鍵
+  - id: long_press_active_middle
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: dimming_direction_middle
+    type: int
+    restore_value: no
+    initial_value: '1'
+  
+  # 右鍵
+  - id: long_press_active_right
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: dimming_direction_right
+    type: int
+    restore_value: no
+    initial_value: '1'
+
+# 繼電器開關（3個）
+switch:
+  - <<: !include { file: /config/m5/library/switch.yaml, vars: { gpioid: "${relay_left_gpio}", key: left, restore_mode: "${relay_restore_mode}" } }
+  - <<: !include { file: /config/m5/library/switch.yaml, vars: { gpioid: "${relay_middle_gpio}", key: middle, restore_mode: "${relay_restore_mode}" } }
+  - <<: !include { file: /config/m5/library/switch.yaml, vars: { gpioid: "${relay_right_gpio}", key: right, restore_mode: "${relay_restore_mode}" } }
+
+# MQTT 訊息處理器
+mqtt:
+  id: mqtt_client
+  broker: 192.168.0.2
+  on_message:
+    - !include 
+        file: /config/m5/library/mqtt_handler.yaml
+        vars:
+          key: left
+          topic: ${topic_left}
+          targets: "id(brightness_left).publish_state(b);"
+    - !include 
+        file: /config/m5/library/mqtt_handler.yaml
+        vars: 
+          key: middle
+          topic: ${topic_middle}
+          targets: "id(brightness_middle).publish_state(b);"
+    - !include 
+        file: /config/m5/library/mqtt_handler.yaml
+        vars:
+          key: right
+          topic: ${topic_right}
+          targets: "id(brightness_right).publish_state(b);"
+
+# 感測器（亮度儲存）
+sensor:
+  - !include { file: /config/m5/library/sensor.yaml, vars: { key: left } }
+  - !include { file: /config/m5/library/sensor.yaml, vars: { key: middle } }
+  - !include { file: /config/m5/library/sensor.yaml, vars: { key: right } }
+
+# 文字感測器（狀態儲存）
+text_sensor:
+  - platform: template
+    id: state_left
+  - platform: template
+    id: state_middle
+  - platform: template
+    id: state_right
+
+# 按鍵配置
+binary_sensor:
+  # 左鍵
+  - <<: !include 
+      file: /config/m5/library/button.yaml
+      vars: 
+        key: left
+        gpioid: "${button_left_gpio}"
+        ignore_warning: "${button_left_ignore_warning}"
+        connection_check: mqtt.connected
+        click_mode: MQTT
+        target: ${topic_left}
+
+  # 中鍵
+  - <<: !include 
+      file: /config/m5/library/button.yaml
+      vars: 
+        key: middle
+        gpioid: "${button_middle_gpio}"
+        ignore_warning: "${button_middle_ignore_warning}"
+        connection_check: mqtt.connected
+        click_mode: MQTT
+        target: ${topic_middle}
+
+  # 右鍵
+  - <<: !include 
+      file: /config/m5/library/button.yaml
+      vars: 
+        key: right
+        gpioid: "${button_right_gpio}"
+        ignore_warning: "${button_right_ignore_warning}"
+        connection_check: mqtt.connected
+        click_mode: MQTT
+        target: ${topic_right}
